@@ -1,0 +1,2756 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康文署售票網查詢系統</title>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft JhengHei', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-color: #f5f5f5;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c6c91, #2c3e50);
+            color: white;
+            padding: 15px 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header h1 i {
+            color: #ffcc00;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            max-width: 800px;
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Data Source Selector */
+        .data-source-selector {
+            background-color: white;
+            padding: 15px;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .data-source-btn {
+            flex: 1;
+            background-color: #f0f0f0;
+            color: #333;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .data-source-btn:hover {
+            background-color: #e0e0e0;
+        }
+
+        .data-source-btn.active {
+            background-color: #2c6c91;
+            color: white;
+        }
+
+        /* Accordion Styles */
+        .accordion-panel {
+            width: 380px;
+            background-color: white;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #ddd;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+            z-index: 500;
+            transition: transform 0.3s ease;
+        }
+
+        .accordion {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        .accordion-item {
+            margin-bottom: 15px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e0e0e0;
+        }
+
+        .accordion-header {
+            background-color: #2c6c91;
+            color: white;
+            padding: 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+
+        .accordion-header:hover {
+            background-color: #1a5c7a;
+        }
+
+        .accordion-header.active {
+            background-color: #2c3e50;
+        }
+
+        .accordion-content {
+            background-color: white;
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+        }
+
+        .accordion-content.active {
+            padding: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        /* Category Accordion Styles */
+        .category-accordion {
+            margin-bottom: 10px;
+        }
+
+        .category-header {
+            background-color: #4a90e2;
+            color: white;
+            padding: 12px 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            transition: background-color 0.2s;
+        }
+
+        .category-header:hover {
+            background-color: #3a80d2;
+        }
+
+        .category-header.active {
+            background-color: #2c6c91;
+        }
+
+        .category-content {
+            background-color: #f8f9fa;
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+            border-radius: 0 0 6px 6px;
+        }
+
+        .category-content.active {
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        /* District Accordion Styles */
+        .district-accordion {
+            margin-bottom: 10px;
+        }
+
+        .district-header {
+            background-color: #5cb85c;
+            color: white;
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            transition: background-color 0.2s;
+        }
+
+        .district-header:hover {
+            background-color: #4cae4c;
+        }
+
+        .district-header.active {
+            background-color: #449d44;
+        }
+
+        .district-content {
+            background-color: #f0f8f0;
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+            border-radius: 0 0 6px 6px;
+        }
+
+        .district-content.active {
+            padding: 10px;
+            overflow-y: auto;
+        }
+
+        /* Event Accordion Styles for 城市售票網 */
+        .event-accordion {
+            margin-bottom: 10px;
+        }
+
+        .event-header {
+            background-color: #9b59b6;
+            color: white;
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            transition: background-color 0.2s;
+        }
+
+        .event-header:hover {
+            background-color: #8e44ad;
+        }
+
+        .event-header.active {
+            background-color: #7d3c98;
+        }
+
+        .event-content {
+            background-color: #f5eef8;
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+            border-radius: 0 0 6px 6px;
+        }
+
+        .event-content.active {
+            padding: 10px;
+            overflow-y: auto;
+        }
+
+        /* Location Accordion Styles for 城市售票網 */
+        .location-accordion {
+            margin-bottom: 8px;
+        }
+
+        .location-header {
+            background-color: #e74c3c;
+            color: white;
+            padding: 8px 12px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            transition: background-color 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .location-header:hover {
+            background-color: #c0392b;
+        }
+
+        .location-header.active {
+            background-color: #a93226;
+        }
+
+        .location-content {
+            background-color: #fdedec;
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease, padding 0.3s ease;
+            border-radius: 0 0 6px 6px;
+        }
+
+        .location-content.active {
+            padding: 8px;
+            overflow-y: auto;
+        }
+
+        .facility-item {
+            background-color: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .facility-item:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-color: #4a90e2;
+        }
+
+        .facility-item.active {
+            border-color: #ffcc00;
+            background-color: #fff9e6;
+        }
+
+        .event-item {
+            background-color: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .event-item:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-color: #9b59b6;
+        }
+
+        .event-item.active {
+            border-color: #ffcc00;
+            background-color: #fff9e6;
+        }
+
+        .facility-name {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        .event-name {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        .facility-details {
+            font-size: 0.9rem;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .event-details {
+            font-size: 0.9rem;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .facility-detail-item {
+            margin-bottom: 5px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .event-detail-item {
+            margin-bottom: 5px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .facility-detail-item i,
+        .event-detail-item i {
+            color: #2c6c91;
+            margin-right: 8px;
+            margin-top: 3px;
+            width: 16px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .btn {
+            background-color: #2c6c91;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            background-color: #1a5c7a;
+        }
+
+        .btn.active {
+            background-color: #2c3e50;
+        }
+
+        .btn-danger {
+            background-color: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+
+        .btn-success {
+            background-color: #27ae60;
+        }
+
+        .btn-success:hover {
+            background-color: #219653;
+        }
+
+        .info-box {
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #2c6c91;
+            font-size: 0.9rem;
+        }
+
+        .info-box h4 {
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+
+        /* Search Box */
+        .search-box {
+            margin-bottom: 15px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #2c6c91;
+        }
+
+        /* Footer Styles */
+        .footer {
+            background-color: #2c3e50;
+            color: white;
+            padding: 6px 20px;
+            text-align: center;
+            font-size: 0.85rem;
+            border-top: 1px solid #4a6491;
+            z-index: 1000;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 15px;
+        }
+
+        .footer-links a {
+            color: #ecf0f1;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover {
+            color: #3498db;
+        }
+
+        /* 地图容器样式 */
+        .map-container {
+            flex: 1;
+            position: relative;
+            background-color: #e5e5e5;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* 地图控制面板样式 */
+        .map-controls {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background-color: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+        
+        .map-layer-control {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+        
+        .map-layer-control input {
+            margin-right: 5px;
+        }
+        
+        /* 地图图例样式 */
+        .map-legend {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            background-color: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            font-size: 0.8rem;
+        }
+        
+        .map-legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        
+        .legend-color-box {
+            width: 15px;
+            height: 15px;
+            margin-right: 8px;
+            border-radius: 3px;
+        }
+        
+        /* 无数据时的地图提示 */
+        .map-no-data {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            z-index: 500;
+        }
+        
+        /* 移动端地图控制 */
+        .mobile-map-toggle {
+            display: none;
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background-color: #2c6c91;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .accordion-panel {
+                width: 100%;
+                height: 40vh;
+                border-right: none;
+                border-bottom: 1px solid #ddd;
+            }
+            
+            .map-container {
+                height: 50vh;
+            }
+            
+            .mobile-map-toggle {
+                display: flex;
+            }
+            
+            .map-controls, .map-legend {
+                display: none;
+            }
+            
+            .map-controls.active, .map-legend.active {
+                display: block;
+            }
+
+            .header h1 {
+                font-size: 1.3rem;
+            }
+
+            .header p {
+                font-size: 0.85rem;
+            }
+
+            .accordion-header {
+                padding: 12px 15px;
+                font-size: 0.95rem;
+            }
+
+            .btn {
+                padding: 10px 15px;
+                font-size: 0.95rem;
+            }
+
+            .footer-content {
+                flex-direction: column;
+                gap: 8px;
+                text-align: center;
+            }
+
+            .footer-links {
+                justify-content: center;
+            }
+
+            .data-source-selector {
+                flex-direction: row;
+            }
+        }
+
+        /* For very small screens like iPhone SE */
+        @media (max-width: 375px) {
+            .header {
+                padding: 12px 15px;
+            }
+
+            .header h1 {
+                font-size: 1.2rem;
+            }
+
+            .header p {
+                font-size: 0.8rem;
+            }
+
+            .accordion {
+                padding: 10px;
+            }
+
+            .accordion-header {
+                padding: 10px 12px;
+                font-size: 0.9rem;
+            }
+
+            .accordion-content.active {
+                padding: 15px;
+            }
+
+            .btn {
+                padding: 8px 12px;
+                font-size: 0.9rem;
+            }
+
+            .footer {
+                padding: 10px 15px;
+                font-size: 0.8rem;
+            }
+            
+            .map-container {
+                height: 50vh;
+            }
+        }
+
+        /* Stats Display */
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding: 10px 0;
+            border-top: 1px dashed #ddd;
+            font-size: 0.9rem;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 1.2rem;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.8rem;
+        }
+
+        /* Toggle panel button for mobile */
+        .panel-toggle {
+            display: none;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 12px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .panel-toggle {
+                display: block;
+            }
+
+            .accordion-panel.collapsed {
+                transform: translateY(-100%);
+                height: 0;
+                overflow: hidden;
+            }
+
+            .category-content {
+                display: none;
+            }
+
+            .category-content.active {
+                display: block;
+                max-height: 350px;
+                overflow-y: auto;
+            }
+
+            .district-content {
+                display: none;
+            }
+
+            .district-content.active {
+                display: block;
+                max-height: 350px;
+                overflow-y: auto;
+            }
+
+            .event-content {
+                display: none;
+            }
+
+            .event-content.active {
+                display: block;
+                max-height: 350px;
+                overflow-y: auto;
+            }
+
+            .location-content {
+                display: none;
+            }
+
+            .location-content.active {
+                display: block;
+                max-height: 350px;
+                overflow-y: auto;
+            }
+        }
+
+        /* Legend */
+        .legend {
+            background-color: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            margin-top: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+            border-radius: 3px;
+        }
+
+        /* Loading indicator */
+        .loading {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 20px 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            text-align: center;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #2c6c91;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Counter */
+        .counter {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 12px;
+            padding: 2px 10px;
+            font-size: 0.8rem;
+            margin-left: 8px;
+        }
+
+        .facility-counter {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 10px;
+            padding: 1px 8px;
+            font-size: 0.75rem;
+            margin-left: 8px;
+        }
+
+        /* Cache info */
+        .cache-info {
+            font-size: 0.85rem;
+            color: #666;
+            text-align: center;
+            margin-top: 10px;
+            padding: 8px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            border: 1px dashed #ddd;
+        }
+
+        /* Performance item styles */
+        .performance-item {
+            background-color: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .performance-name {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 5px;
+            font-size: 0.95rem;
+        }
+
+        .performance-details {
+            font-size: 0.85rem;
+            color: #666;
+            line-height: 1.4;
+        }
+        
+        /* 内容容器 */
+        .content-container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1><i class="fas fa-ticket-alt"></i> 康文署售票網查詢系統</h1>
+        <p>查詢康體通售票網及城市售票網場地與活動資訊</p>
+    </div>
+
+    <div class="container">
+        <button class="panel-toggle" id="panelToggle" style="display:none">
+            <i class="fas fa-bars"></i> 控制面板
+        </button>
+
+        <div class="accordion-panel" id="accordionPanel">
+            <div class="accordion">
+                <!-- Venues/Events List -->
+                <div class="accordion-item">
+                    <div class="accordion-header active" id="headerVenues">
+                        <span><i class="fas fa-list"></i> 場地/活動列表</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="accordion-content active" id="contentVenues">
+                        <div class="data-source-selector">
+                            <button class="data-source-btn active" id="sportBtn">
+                                <i class="fas fa-swimming-pool"></i>
+                                康體通售票網
+                                <br/>
+                                （實體）
+                            </button>
+                            <button class="data-source-btn" id="urbanBtn">
+                                <i class="fas fa-theater-masks"></i>
+                                城市售票網
+                                <br/>
+                                （網上）
+                            </button>
+                        </div>
+                        <div class="search-box">
+                            <input type="text" id="searchInput" class="search-input" placeholder="搜尋場地/活動名稱、地址或地區...">
+                        </div>
+
+                        <div class="info-box">
+                            <h4><i class="fas fa-info-circle"></i> 使用說明</h4>
+                            <div id="usageInfoSport">
+                                <p>1. 康體通售票網：查看各區康樂場地</p>
+                                <p>2. 數據分組：類別 → 分區 → 場地</p>
+                                <p>3. 點擊場地查看詳細資訊及地圖位置</p>
+                            </div>
+                            <div id="usageInfoUrban" style="display:none">
+                                <p>1. 城市售票網：查看文化活動及表演</p>
+                                <p>2. 數據分組：主類別 → 子類別 → 活動 → 城市 → 地區</p>
+                                <p>3. 點擊活動查看詳細資訊</p>
+                                <p>4. <i>註：城市售票網活動暫無地圖功能</i></p>
+                            </div>
+                        </div>
+
+                        <div class="cache-info">
+                            <i class="fas fa-database"></i> 數據已緩存，有效期30分鐘
+                        </div>
+
+                        <div class="stats">
+                            <div class="stat-item">
+                                <div class="stat-value" id="totalItems">0</div>
+                                <div class="stat-label" id="statLabel1">場地總數</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="totalCategories">0</div>
+                                <div class="stat-label" id="statLabel2">類別數</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-value" id="totalGroups">0</div>
+                                <div class="stat-label" id="statLabel3">地區數</div>
+                            </div>
+                        </div>
+
+                        <div id="dataList">
+                            <!-- Data will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Panel (Removed Map Settings) -->
+                <div class="accordion-item">
+                    <div class="accordion-header" id="headerSettings">
+                        <span><i class="fas fa-cog"></i> 系統設定</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="accordion-content" id="contentSettings">
+                        <div class="control-group">
+                            <label><i class="fas fa-trash"></i> 清除緩存</label>
+                            <button class="btn btn-danger" id="clearCacheBtn">
+                                <i class="fas fa-trash-alt"></i> 清除所有緩存數據
+                            </button>
+                        </div>
+
+                        <div class="control-group">
+                            <label><i class="fas fa-sync"></i> 重新載入數據</label>
+                            <button class="btn btn-success" id="refreshDataBtn">
+                                <i class="fas fa-sync-alt"></i> 重新載入當前數據
+                            </button>
+                        </div>
+
+                        <div class="legend">
+                            <label><i class="fas fa-layer-group"></i> 數據類型標示</label>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #4a90e2;"></div>
+                                <span>康體通場地類別</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #5cb85c;"></div>
+                                <span>康體通地區分組</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #9b59b6;"></div>
+                                <span>城市售票網活動類別</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #e74c3c;"></div>
+                                <span>城市售票網活動項目</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 地图容器 -->
+        <div class="map-container" id="mapContainer">
+            <div id="map"></div>
+            
+            <!-- 地图控制面板 -->
+            <div class="map-controls">
+                <div class="map-layer-control">
+                    <input type="checkbox" id="clusterToggle" checked>
+                    <label for="clusterToggle">聚集顯示</label>
+                </div>
+                <div class="map-layer-control">
+                    <input type="checkbox" id="heatmapToggle">
+                    <label for="heatmapToggle">熱力圖</label>
+                </div>
+                <div class="map-layer-control">
+                    <button id="zoomToHongKong" class="btn" style="padding: 5px 10px; font-size: 0.8rem; width: auto;">
+                        <i class="fas fa-map-marked-alt"></i> 香港全圖
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 地图图例 -->
+            <div class="map-legend">
+                <div class="map-legend-item">
+                    <div class="legend-color-box" style="background-color: #4a90e2;"></div>
+                    <span>泳池</span>
+                </div>
+                <div class="map-legend-item">
+                    <div class="legend-color-box" style="background-color: #5cb85c;"></div>
+                    <span>球場</span>
+                </div>
+                <div class="map-legend-item">
+                    <div class="legend-color-box" style="background-color: #e74c3c;"></div>
+                    <span>體育館</span>
+                </div>
+                <div class="map-legend-item">
+                    <div class="legend-color-box" style="background-color: #f39c12;"></div>
+                    <span>公園</span>
+                </div>
+                <div class="map-legend-item">
+                    <div class="legend-color-box" style="background-color: #9b59b6;"></div>
+                    <span>其他設施</span>
+                </div>
+            </div>
+            
+            <!-- 移动端地图切换按钮 -->
+            <button class="mobile-map-toggle" id="mobileMapToggle">
+                <i class="fas fa-map"></i>
+            </button>
+            
+            <!-- 无数据提示 -->
+            <div id="mapNoData" class="map-no-data" style="display: none;">
+                <h3><i class="fas fa-map-marked-alt"></i> 地圖區域</h3>
+                <p>選擇「康體通售票網」並點擊場地查看地圖位置</p>
+                <p>或切換到「城市售票網」查看活動資訊</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-copyright">
+                數據來源：由康樂及文化事務署
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Loading Indicator -->
+    <div class="loading" id="loadingIndicator">
+        <div class="spinner"></div>
+        <p>載入數據中...</p>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet Marker Cluster -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <!-- Leaflet Heatmap (optional) -->
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+    <script>
+        const PROXY_URL = "https://cors-anywhere.herokuapp.com";
+
+        // URLs for data sources
+        const SPORT_VENUE_URL = "https://www.lcsd.gov.hk/datagovhk/fac-ssk/so_tc.csv";
+        const URBAN_TICKET_URL = "https://fs-open-1304240968.cos.ap-hongkong.myqcloud.com/prod/gprd/URBTIX_eventBatch_";
+
+        let isTerminated = false;
+
+        // Data structures
+        let currentDataSource = 'sport'; // 'sport' or 'urban'
+        let sportData = [];
+        let urbanData = [];
+
+        // Cached grouped data
+        let groupedSportData = {};
+        let groupedUrbanData = {};
+
+        // Current data being displayed
+        let currentData = [];
+        let currentGroupedData = {};
+
+        // Map variables
+        let map;
+        let markers = [];
+        let markerCluster;
+        let heatmapLayer;
+        let currentVenueMarker = null;
+        let selectedVenue = null;
+
+        // IndexedDB variables
+        let db;
+        const DB_NAME = 'lcsdTicketDB';
+        const DB_VERSION = 1;
+        const STORE_SPORT = 'sportData';
+        const STORE_URBAN = 'urbanData';
+        const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes in milliseconds
+
+        // Initialize application
+        document.addEventListener('DOMContentLoaded', function () {
+            setupAccordion();
+            setupEventListeners();
+            initIndexedDB();
+            initMap();
+
+            // Load initial data
+            setTimeout(() => {
+                loadSportData();
+            }, 100);
+        });
+
+        // Initialize map
+        function initMap() {
+            // Initialize map centered on Hong Kong
+            map = L.map('map').setView([22.3193, 114.1694], 12);
+            
+            // Add OpenStreetMap tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            }).addTo(map);
+            
+            // Initialize marker cluster
+            markerCluster = L.markerClusterGroup({
+                maxClusterRadius: 50,
+                spiderfyOnMaxZoom: true,
+                showCoverageOnHover: true,
+                zoomToBoundsOnClick: true
+            });
+            map.addLayer(markerCluster);
+            
+            // Show no data message initially
+            document.getElementById('mapNoData').style.display = 'block';
+        }
+
+        // Setup accordion functionality
+        function setupAccordion() {
+            const accordionHeaders = document.querySelectorAll('.accordion-header');
+
+            accordionHeaders.forEach(header => {
+                header.addEventListener('click', function (e) {
+                    const content = this.nextElementSibling;
+                    const isActive = this.classList.contains('active');
+
+                    // Close all accordion items
+                    accordionHeaders.forEach(h => {
+                        h.classList.remove('active');
+                        h.querySelector('.fa-chevron-down').style.transform = 'rotate(0deg)';
+                    });
+
+                    document.querySelectorAll('.accordion-content').forEach(c => {
+                        c.classList.remove('active');
+                    });
+
+                    // Open clicked item if it was not active
+                    if (!isActive) {
+                        this.classList.add('active');
+                        content.classList.add('active');
+                        this.querySelector('.fa-chevron-down').style.transform = 'rotate(180deg)';
+                    }
+                });
+            });
+        }
+
+        // Setup button event listeners
+        function setupEventListeners() {
+            // Data source buttons
+            document.getElementById('sportBtn').addEventListener('click', function () {
+                document.querySelector('#dataList').style.display = "none";
+                switchDataSource('sport');
+                document.querySelector('#dataList').style.display = "block";
+            });
+
+            document.getElementById('urbanBtn').addEventListener('click', function () {
+                document.querySelector('#dataList').style.display = "none";
+                switchDataSource('urban');
+                document.querySelector('#dataList').style.display = "block";
+            });
+
+            // Clear cache button
+            document.getElementById('clearCacheBtn').addEventListener('click', function () {
+                clearCache();
+            });
+
+            // Refresh data button
+            document.getElementById('refreshDataBtn').addEventListener('click', function () {
+                refreshCurrentData();
+            });
+
+            // Search input
+            document.getElementById('searchInput').addEventListener('input', function (e) {
+                filterData(e.target.value);
+            });
+
+            // Mobile panel toggle
+            const panelToggle = document.getElementById('panelToggle');
+            const accordionPanel = document.getElementById('accordionPanel');
+
+            panelToggle.addEventListener('click', function () {
+                accordionPanel.classList.toggle('collapsed');
+                panelToggle.innerHTML = accordionPanel.classList.contains('collapsed')
+                    ? '<i class="fas fa-bars"></i> 顯示控制面板'
+                    : '<i class="fas fa-bars"></i> 隱藏控制面板';
+            });
+            
+            // Map controls
+            document.getElementById('clusterToggle').addEventListener('change', function() {
+                if (this.checked) {
+                    map.addLayer(markerCluster);
+                } else {
+                    map.removeLayer(markerCluster);
+                }
+            });
+            
+            document.getElementById('heatmapToggle').addEventListener('change', function() {
+                if (this.checked && currentDataSource === 'sport') {
+                    addHeatmap();
+                } else {
+                    removeHeatmap();
+                }
+            });
+            
+            document.getElementById('zoomToHongKong').addEventListener('click', function() {
+                map.setView([22.3193, 114.1694], 12);
+            });
+            
+            // Mobile map toggle
+            document.getElementById('mobileMapToggle').addEventListener('click', function() {
+                const controls = document.querySelector('.map-controls');
+                const legend = document.querySelector('.map-legend');
+                
+                controls.classList.toggle('active');
+                legend.classList.toggle('active');
+            });
+        }
+
+        // Initialize IndexedDB
+        function initIndexedDB() {
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+            request.onerror = function (event) {
+                console.error("IndexedDB error:", event.target.error);
+            };
+
+            request.onupgradeneeded = function (event) {
+                db = event.target.result;
+
+                // Create object stores if they don't exist
+                if (!db.objectStoreNames.contains(STORE_SPORT)) {
+                    const sportStore = db.createObjectStore(STORE_SPORT, { keyPath: 'id' });
+                    sportStore.createIndex('timestamp', 'timestamp', { unique: false });
+                }
+
+                if (!db.objectStoreNames.contains(STORE_URBAN)) {
+                    const urbanStore = db.createObjectStore(STORE_URBAN, { keyPath: 'id' });
+                    urbanStore.createIndex('timestamp', 'timestamp', { unique: false });
+                }
+            };
+
+            request.onsuccess = function (event) {
+                db = event.target.result;
+                console.log("IndexedDB initialized successfully");
+            };
+        }
+
+        // Get data from cache or fetch from API
+        async function getCachedData(storeName, id) {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject("Database not initialized");
+                    return;
+                }
+
+                const transaction = db.transaction([storeName], 'readonly');
+                const store = transaction.objectStore(storeName);
+                const request = store.get(id);
+
+                request.onsuccess = function (event) {
+                    const data = event.target.result;
+                    if (data && (Date.now() - data.timestamp) < CACHE_DURATION) {
+                        console.log(`Using cached data for ${storeName}`);
+                        resolve(data.data);
+                    } else {
+                        resolve(null);
+                    }
+                };
+
+                request.onerror = function (event) {
+                    reject(event.target.error);
+                };
+            });
+        }
+
+        // Save data to cache
+        async function saveToCache(storeName, id, data) {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject("Database not initialized");
+                    return;
+                }
+
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const item = {
+                    id: id,
+                    data: data,
+                    timestamp: Date.now()
+                };
+
+                const request = store.put(item);
+
+                request.onsuccess = function () {
+                    console.log(`Data saved to cache: ${storeName}`);
+                    resolve();
+                };
+
+                request.onerror = function (event) {
+                    reject(event.target.error);
+                };
+            });
+        }
+
+        // Clear all cached data
+        async function clearCache() {
+            if (!db) {
+                alert("資料庫未初始化");
+                return;
+            }
+
+            try {
+                const transaction = db.transaction([STORE_SPORT, STORE_URBAN], 'readwrite');
+                const sportStore = transaction.objectStore(STORE_SPORT);
+                const urbanStore = transaction.objectStore(STORE_URBAN);
+
+                sportStore.clear();
+                urbanStore.clear();
+
+                transaction.oncomplete = function () {
+                    showNotification("緩存數據已清除");
+                    // Reload current data
+                    refreshCurrentData();
+                };
+
+                transaction.onerror = function (event) {
+                    console.error("Error clearing cache:", event.target.error);
+                    alert("清除緩存時發生錯誤");
+                };
+            } catch (error) {
+                console.error("Error clearing cache:", error);
+                alert("清除緩存時發生錯誤");
+            }
+        }
+
+        // Refresh current data
+        function refreshCurrentData() {
+            if (currentDataSource === 'sport') {
+                loadSportData();
+            } else {
+                loadUrbanData();
+            }
+        }
+
+        // Switch between data sources
+        function switchDataSource(source) {
+            if (currentDataSource === source) return;
+
+            currentDataSource = source;
+
+            // 清除所有选中的列表项
+            document.querySelectorAll('.facility-item, .event-item').forEach(item => {
+                item.classList.remove('active');
+            });
+
+            // 清除地图标记
+            clearMapMarkers();
+            
+            // 隐藏无数据消息
+            document.getElementById('mapNoData').style.display = 'none';
+
+            // 更新按钮状态
+            document.getElementById('sportBtn').classList.toggle('active', source === 'sport');
+            document.getElementById('urbanBtn').classList.toggle('active', source === 'urban');
+
+            // 更新使用说明
+            document.getElementById('usageInfoSport').style.display = source === 'sport' ? 'block' : 'none';
+            document.getElementById('usageInfoUrban').style.display = source === 'urban' ? 'block' : 'none';
+
+            // 更新统计标签
+            if (source === 'sport') {
+                document.getElementById('statLabel1').textContent = '場地總數';
+                document.getElementById('statLabel2').textContent = '類別數';
+                document.getElementById('statLabel3').textContent = '地區數';
+            } else {
+                document.getElementById('statLabel1').textContent = '活動總數';
+                document.getElementById('statLabel2').textContent = '主類別數';
+                document.getElementById('statLabel3').textContent = '城市數';
+            }
+
+            // 清除搜索框
+            document.getElementById('searchInput').value = '';
+
+            // 重置当前数据
+            if (source === 'sport') {
+                // 检查是否有缓存数据
+                if (sportData.length === 0) {
+                    loadSportData();
+                } else {
+                    // 使用缓存数据
+                    currentData = sportData;
+                    currentGroupedData = groupedSportData;
+                    renderDataList();
+                    updateStats();
+                    // 添加地图标记
+                    addSportMarkersToMap();
+                }
+            } else {
+                // 检查是否有缓存数据
+                if (urbanData.length === 0) {
+                    loadUrbanData();
+                } else {
+                    // 使用缓存数据
+                    currentData = urbanData;
+                    currentGroupedData = groupedUrbanData;
+                    renderDataList();
+                    updateStats();
+                    // 显示无数据消息
+                    document.getElementById('mapNoData').style.display = 'block';
+                }
+            }
+
+            showNotification(`已切換至${source === 'sport' ? '康體通售票網' : '城市售票網'}數據`);
+        }
+
+        // Load Sport Venue data
+        async function loadSportData() {
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            if (loadingIndicator) loadingIndicator.style.display = 'block';
+
+            try {
+                // Try to get from cache first
+                const cachedData = await getCachedData(STORE_SPORT, 'sportData');
+
+                if (cachedData) {
+                    sportData = cachedData;
+                    currentData = sportData;
+                    groupedSportData = groupSportData(sportData);
+                    currentGroupedData = groupedSportData;
+
+                    updateStats();
+                    renderDataList();
+                    addSportMarkersToMap();
+                    if (loadingIndicator) loadingIndicator.style.display = 'none';
+                    return;
+                }
+
+                // Fetch from API
+                const response = await fetch(
+                    `${PROXY_URL}/${SPORT_VENUE_URL}`,
+                    {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    if (!isTerminated) {
+                        isTerminated = true;
+                        alert(`請瀏覽 ${PROXY_URL}，啟用 Proxy。`);
+                        window.open(PROXY_URL, "_blank");
+                    }
+                    return;
+                }
+                const responseBlob = await response.blob();
+                const csvText = await responseBlob.text();
+                sportData = parseCSV(csvText);
+                currentData = sportData;
+
+                // Group data by 類別 -> 分區 -> 場地名稱
+                groupedSportData = groupSportData(sportData);
+                currentGroupedData = groupedSportData;
+
+                // Save to cache
+                await saveToCache(STORE_SPORT, 'sportData', sportData);
+
+                // Update stats
+                updateStats();
+
+                // Render accordion list
+                renderDataList();
+                
+                // Add markers to map
+                addSportMarkersToMap();
+
+            } catch (error) {
+                console.error('Error loading Sport Venue data:', error);
+                alert('無法載入康體通售票網數據，請檢查網絡連接或稍後再試。');
+            } finally {
+                if (loadingIndicator) loadingIndicator.style.display = 'none';
+            }
+        }
+
+        // Load Urban Ticket data
+        async function loadUrbanData() {
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            if (loadingIndicator) loadingIndicator.style.display = 'block';
+
+            try {
+                // Get today's date for URL
+                const today = new Date();
+                const yyyy = today.getFullYear();
+                const mm = String(today.getMonth() + 1).padStart(2, '0');
+                const dd = String(today.getDate()).padStart(2, '0');
+                const dateStr = `${yyyy}${mm}${dd}`;
+
+                // Try to get from cache first
+                const cachedData = await getCachedData(STORE_URBAN, 'urbanData');
+
+                if (cachedData) {
+                    urbanData = cachedData;
+                    currentData = urbanData;
+                    groupedUrbanData = groupUrbanData(urbanData);
+                    currentGroupedData = groupedUrbanData;
+
+                    updateStats();
+                    renderDataList();
+                    if (loadingIndicator) loadingIndicator.style.display = 'none';
+                    return;
+                }
+
+                // Fetch from API
+                const response = await fetch(
+                    `${PROXY_URL}/${URBAN_TICKET_URL}${dateStr}.xml`,
+                    {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/xml; charset=utf-8'
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    if (!isTerminated) {
+                        isTerminated = true;
+                        alert(`請瀏覽 ${PROXY_URL}，啟用 Proxy。`);
+                        window.open(PROXY_URL, "_blank");
+                    }
+                    return;
+                }
+
+                const xmlText = await response.text();
+                urbanData = parseXML(xmlText);
+                currentData = urbanData;
+
+                // Group data by CATEGORY.MAIN_CAT.TC -> CATEGORY.SUB_CAT.TC -> EVENT_TC -> LOCATION.CITY_TC -> LOCATION.REGION_TC
+                groupedUrbanData = groupUrbanData(urbanData);
+                currentGroupedData = groupedUrbanData;
+
+                // Save to cache
+                await saveToCache(STORE_URBAN, 'urbanData', urbanData);
+
+                // Update stats
+                updateStats();
+
+                // Render accordion list
+                renderDataList();
+
+            } catch (error) {
+                console.error('Error loading Urban Ticket data:', error);
+                alert('無法載入城市售票網數據，請檢查網絡連接或稍後再試。');
+            } finally {
+                if (loadingIndicator) loadingIndicator.style.display = 'none';
+            }
+        }
+
+        // Parse CSV data
+        function parseCSV(csvText) {
+            const lines = csvText.split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+
+            const data = [];
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+
+                const values = lines[i].split(',');
+                const item = {};
+
+                headers.forEach((header, index) => {
+                    item[header] = values[index] ? values[index].trim() : '';
+                });
+
+                // Convert coordinates to numbers
+                if (item['緯度']) item['緯度'] = parseFloat(item['緯度']);
+                if (item['經度']) item['經度'] = parseFloat(item['經度']);
+
+                data.push(item);
+            }
+
+            return data;
+        }
+
+        // Parse XML data
+        function parseXML(xmlText) {
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+
+            const events = xmlDoc.getElementsByTagName('EVENT');
+            const data = [];
+
+            for (let i = 0; i < events.length; i++) {
+                const event = events[i];
+                const item = {};
+
+                // Extract basic event info
+                item.ST_DATE = getXmlValue(event, 'ST_DATE');
+                item.ED_DATE = getXmlValue(event, 'ED_DATE');
+                item.EVENT_CODE = getXmlValue(event, 'EVENT_CODE');
+                item.EVENT_EG = getXmlValue(event, 'EVENT_EG');
+                item.EVENT_TC = getXmlValue(event, 'EVENT_TC');
+                item.REFERENCE_LINK = getXmlValue(event, 'REFERENCE_LINK');
+
+                // Extract category info
+                const category = event.getElementsByTagName('CATEGORY')[0];
+                if (category) {
+                    item.MAIN_CAT_EG = getXmlValue(category, 'EG', 'MAIN_CAT');
+                    item.MAIN_CAT_TC = getXmlValue(category, 'TC', 'MAIN_CAT');
+                    item.SUB_CAT_EG = getXmlValue(category, 'EG', 'SUB_CAT');
+                    item.SUB_CAT_TC = getXmlValue(category, 'TC', 'SUB_CAT');
+                }
+
+                // Extract location info
+                const location = event.getElementsByTagName('LOCATION')[0];
+                if (location) {
+                    item.VENUE_CODE = getXmlValue(location, 'VENUE_CODE');
+                    item.VENUE_EG = getXmlValue(location, 'VENUE_EG');
+                    item.VENUE_TC = getXmlValue(location, 'VENUE_TC');
+                    item.CITY_EG = getXmlValue(location, 'CITY_EG');
+                    item.CITY_TC = getXmlValue(location, 'CITY_TC');
+                    item.REGION_EG = getXmlValue(location, 'REGION_EG');
+                    item.REGION_TC = getXmlValue(location, 'REGION_TC');
+                }
+
+                // Extract performances
+                const performances = event.getElementsByTagName('PERFORMANCE');
+                item.PERFORMANCES = [];
+
+                for (let j = 0; j < performances.length; j++) {
+                    const perf = performances[j];
+                    const performance = {
+                        REF_NO: getXmlValue(perf, 'REF_NO'),
+                        PERFORMANCE_DATETIME: getXmlValue(perf, 'PERFORMANCE_DATETIME'),
+                        TITLE_EG: getXmlValue(perf, 'TITLE_EG'),
+                        TITLE_TC: getXmlValue(perf, 'TITLE_TC'),
+                        REMARK_EG: getXmlValue(perf, 'REMARK_EG'),
+                        REMARK_TC: getXmlValue(perf, 'REMARK_TC'),
+                        REFERENCE_LINK: getXmlValue(perf, 'REFERENCE_LINK')
+                    };
+                    item.PERFORMANCES.push(performance);
+                }
+
+                data.push(item);
+            }
+
+            return data;
+        }
+
+        // Helper function to get XML values
+        function getXmlValue(parent, tagName, parentTag = null) {
+            let elements;
+            if (parentTag) {
+                const parentElement = parent.getElementsByTagName(parentTag)[0];
+                if (!parentElement) return '';
+                elements = parentElement.getElementsByTagName(tagName);
+            } else {
+                elements = parent.getElementsByTagName(tagName);
+            }
+
+            return elements.length > 0 ? elements[0].textContent : '';
+        }
+
+        // Group sport data by 類別 -> 分區 -> 場地名稱
+        function groupSportData(data) {
+            const grouped = {};
+
+            data.forEach(item => {
+                const category = item['類別'] || '未分類';
+                const district = item['分區'] || '未分類';
+                const name = item['場地名稱'] || '未命名';
+
+                if (!grouped[category]) {
+                    grouped[category] = {};
+                }
+
+                if (!grouped[category][district]) {
+                    grouped[category][district] = {};
+                }
+
+                if (!grouped[category][district][name]) {
+                    grouped[category][district][name] = item;
+                }
+            });
+
+            return grouped;
+        }
+
+        // Group urban data by CATEGORY.MAIN_CAT.TC -> CATEGORY.SUB_CAT.TC -> EVENT_TC -> LOCATION.CITY_TC -> LOCATION.REGION_TC
+        function groupUrbanData(data) {
+            const grouped = {};
+
+            data.forEach(item => {
+                const mainCat = item.MAIN_CAT_TC || '未分類';
+                const subCat = item.SUB_CAT_TC || '未分類';
+                const eventName = item.EVENT_TC || '未命名';
+                const city = item.CITY_TC || '未指定城市';
+                const region = item.REGION_TC || '未指定地區';
+
+                if (!grouped[mainCat]) {
+                    grouped[mainCat] = {};
+                }
+
+                if (!grouped[mainCat][subCat]) {
+                    grouped[mainCat][subCat] = {};
+                }
+
+                if (!grouped[mainCat][subCat][eventName]) {
+                    grouped[mainCat][subCat][eventName] = {};
+                }
+
+                if (!grouped[mainCat][subCat][eventName][city]) {
+                    grouped[mainCat][subCat][eventName][city] = {};
+                }
+
+                if (!grouped[mainCat][subCat][eventName][city][region]) {
+                    grouped[mainCat][subCat][eventName][city][region] = [];
+                }
+
+                grouped[mainCat][subCat][eventName][city][region].push(item);
+            });
+
+            return grouped;
+        }
+
+        // Update statistics display
+        function updateStats() {
+            let totalItems = currentData.length;
+            let totalCategories = Object.keys(currentGroupedData).length;
+            let totalGroups = 0;
+
+            if (currentDataSource === 'sport') {
+                // Count total districts for sport data
+                Object.values(currentGroupedData).forEach(category => {
+                    totalGroups += Object.keys(category).length;
+                });
+            } else {
+                // Count total cities for urban data
+                Object.values(currentGroupedData).forEach(mainCat => {
+                    Object.values(mainCat).forEach(subCat => {
+                        Object.values(subCat).forEach(event => {
+                            totalGroups += Object.keys(event).length; // Cities
+                        });
+                    });
+                });
+            }
+
+            document.getElementById('totalItems').textContent = totalItems;
+            document.getElementById('totalCategories').textContent = totalCategories;
+            document.getElementById('totalGroups').textContent = totalGroups;
+        }
+
+        // Render data list in accordion
+        function renderDataList() {
+            const container = document.getElementById('dataList');
+            container.innerHTML = '';
+
+            if (currentDataSource === 'sport') {
+                renderSportDataList(container);
+            } else {
+                renderUrbanDataList(container);
+            }
+
+            // Setup item click events
+            setupItemClickEvents();
+        }
+
+        // Render sport data list
+        function renderSportDataList(container) {
+            // Sort categories alphabetically
+            const sortedCategories = Object.keys(currentGroupedData).sort();
+
+            sortedCategories.forEach(category => {
+                const categoryData = currentGroupedData[category];
+
+                // Count total venues in this category
+                let categoryCount = 0;
+                Object.values(categoryData).forEach(district => {
+                    categoryCount += Object.keys(district).length;
+                });
+
+                // Create category accordion item
+                const categoryAccordion = document.createElement('div');
+                categoryAccordion.className = 'category-accordion';
+                categoryAccordion.innerHTML = `
+                    <div class="category-header">
+                        <span>
+                            ${category}
+                            <span class="counter">${categoryCount}</span>
+                        </span>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="category-content"></div>
+                `;
+
+                container.appendChild(categoryAccordion);
+
+                // Add click event to category header
+                const categoryHeader = categoryAccordion.querySelector('.category-header');
+                const categoryContent = categoryAccordion.querySelector('.category-content');
+
+                categoryHeader.addEventListener('click', function () {
+                    const isActive = this.classList.contains('active');
+                    this.classList.toggle('active');
+                    categoryContent.classList.toggle('active');
+                    const icon = this.querySelector('.fa-chevron-down');
+                    icon.style.transform = isActive ? 'rotate(0deg)' : 'rotate(180deg)';
+                });
+
+                // Sort districts alphabetically
+                const sortedDistricts = Object.keys(categoryData).sort();
+
+                sortedDistricts.forEach(district => {
+                    const districtVenues = categoryData[district];
+
+                    // Create district accordion item
+                    const districtAccordion = document.createElement('div');
+                    districtAccordion.className = 'district-accordion';
+                    districtAccordion.innerHTML = `
+                        <div class="district-header">
+                            <span>
+                                ${district}
+                                <span class="counter">${Object.keys(districtVenues).length}</span>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="district-content"></div>
+                    `;
+
+                    categoryContent.appendChild(districtAccordion);
+
+                    // Add click event to district header
+                    const districtHeader = districtAccordion.querySelector('.district-header');
+                    const districtContent = districtAccordion.querySelector('.district-content');
+
+                    districtHeader.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        const isActive = this.classList.contains('active');
+                        this.classList.toggle('active');
+                        districtContent.classList.toggle('active');
+                        const icon = this.querySelector('.fa-chevron-down');
+                        icon.style.transform = isActive ? 'rotate(0deg)' : 'rotate(180deg)';
+                    });
+
+                    // Add facility items
+                    Object.values(districtVenues).forEach(venue => {
+                        const facilityItem = createSportFacilityItem(venue);
+                        districtContent.appendChild(facilityItem);
+                    });
+                });
+            });
+        }
+
+        // Render urban data list
+        function renderUrbanDataList(container) {
+            // Sort main categories alphabetically
+            const sortedMainCats = Object.keys(currentGroupedData).sort();
+
+            sortedMainCats.forEach(mainCat => {
+                const mainCatData = currentGroupedData[mainCat];
+
+                // Count total events in this main category
+                let mainCatCount = 0;
+                Object.values(mainCatData).forEach(subCat => {
+                    Object.values(subCat).forEach(event => {
+                        Object.values(event).forEach(city => {
+                            Object.values(city).forEach(region => {
+                                mainCatCount += region.length;
+                            });
+                        });
+                    });
+                });
+
+                // Create main category accordion item
+                const mainCatAccordion = document.createElement('div');
+                mainCatAccordion.className = 'category-accordion';
+                mainCatAccordion.innerHTML = `
+                    <div class="category-header">
+                        <span>
+                            ${mainCat}
+                            <span class="counter">${mainCatCount}</span>
+                        </span>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    <div class="category-content"></div>
+                `;
+
+                container.appendChild(mainCatAccordion);
+
+                // Add click event to main category header
+                const mainCatHeader = mainCatAccordion.querySelector('.category-header');
+                const mainCatContent = mainCatAccordion.querySelector('.category-content');
+
+                mainCatHeader.addEventListener('click', function () {
+                    const isActive = this.classList.contains('active');
+                    this.classList.toggle('active');
+                    mainCatContent.classList.toggle('active');
+                    const icon = this.querySelector('.fa-chevron-down');
+                    icon.style.transform = isActive ? 'rotate(0deg)' : 'rotate(180deg)';
+                });
+
+                // Sort sub categories alphabetically
+                const sortedSubCats = Object.keys(mainCatData).sort();
+
+                sortedSubCats.forEach(subCat => {
+                    const subCatData = mainCatData[subCat];
+
+                    // Create sub category accordion item
+                    const subCatAccordion = document.createElement('div');
+                    subCatAccordion.className = 'event-accordion';
+                    subCatAccordion.innerHTML = `
+                        <div class="event-header">
+                            <span>
+                                ${subCat}
+                                <span class="counter">${countEventsInSubCat(subCatData)}</span>
+                            </span>
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        <div class="event-content"></div>
+                    `;
+
+                    mainCatContent.appendChild(subCatAccordion);
+
+                    // Add click event to sub category header
+                    const subCatHeader = subCatAccordion.querySelector('.event-header');
+                    const subCatContent = subCatAccordion.querySelector('.event-content');
+
+                    subCatHeader.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        const isActive = this.classList.contains('active');
+                        this.classList.toggle('active');
+                        subCatContent.classList.toggle('active');
+                        const icon = this.querySelector('.fa-chevron-down');
+                        icon.style.transform = isActive ? 'rotate(0deg)' : 'rotate(180deg)';
+                    });
+
+                    // Sort events alphabetically
+                    const sortedEvents = Object.keys(subCatData).sort();
+
+                    sortedEvents.forEach(eventName => {
+                        const eventData = subCatData[eventName];
+
+                        // Create event accordion item
+                        const eventAccordion = document.createElement('div');
+                        eventAccordion.className = 'location-accordion';
+                        eventAccordion.innerHTML = `
+                            <div class="location-header">
+                                <span>
+                                    ${eventName}
+                                    <span class="counter">${countEventsInLocation(eventData)}</span>
+                                </span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="location-content"></div>
+                        `;
+
+                        subCatContent.appendChild(eventAccordion);
+
+                        // Add click event to event header
+                        const eventHeader = eventAccordion.querySelector('.location-header');
+                        const eventContent = eventAccordion.querySelector('.location-content');
+
+                        eventHeader.addEventListener('click', function (e) {
+                            e.stopPropagation();
+                            const isActive = this.classList.contains('active');
+                            this.classList.toggle('active');
+                            eventContent.classList.toggle('active');
+                            const icon = this.querySelector('.fa-chevron-down');
+                            icon.style.transform = isActive ? 'rotate(0deg)' : 'rotate(180deg)';
+                        });
+
+                        // Sort cities alphabetically
+                        const sortedCities = Object.keys(eventData).sort();
+
+                        sortedCities.forEach(city => {
+                            const cityData = eventData[city];
+
+                            // Create city section
+                            const citySection = document.createElement('div');
+                            citySection.innerHTML = `<h4 style="margin: 10px 0 5px 0; color: #333;">${city}</h4>`;
+                            eventContent.appendChild(citySection);
+
+                            // Sort regions alphabetically
+                            const sortedRegions = Object.keys(cityData).sort();
+
+                            sortedRegions.forEach(region => {
+                                const regionEvents = cityData[region];
+
+                                // Create region section
+                                const regionSection = document.createElement('div');
+                                regionSection.innerHTML = `<h5 style="margin: 8px 0 5px 10px; color: #666; font-size: 0.9rem;">${region}</h5>`;
+                                eventContent.appendChild(regionSection);
+
+                                // Add event items for this region
+                                regionEvents.forEach(event => {
+                                    const eventItem = createUrbanEventItem(event);
+                                    eventContent.appendChild(eventItem);
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        }
+
+        // Helper function to count events in sub category
+        function countEventsInSubCat(subCatData) {
+            let count = 0;
+            Object.values(subCatData).forEach(event => {
+                Object.values(event).forEach(city => {
+                    Object.values(city).forEach(region => {
+                        count += region.length;
+                    });
+                });
+            });
+            return count;
+        }
+
+        // Helper function to count events in location
+        function countEventsInLocation(eventData) {
+            let count = 0;
+            Object.values(eventData).forEach(city => {
+                Object.values(city).forEach(region => {
+                    count += region.length;
+                });
+            });
+            return count;
+        }
+
+        // Create sport facility item
+        function createSportFacilityItem(venue) {
+            const facilityItem = document.createElement('div');
+            facilityItem.className = 'facility-item';
+            facilityItem.dataset.venueId = venue['場地名稱'];
+
+            facilityItem.innerHTML = `
+                <div class="facility-name">${venue['場地名稱']}</div>
+                <div class="facility-details">
+                    <div class="facility-detail-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>${venue['地址'] || '未提供地址'}</span>
+                    </div>
+                    <div class="facility-detail-item">
+                        <i class="fas fa-phone"></i>
+                        <span>${venue['電話'] || '未提供電話'}</span>
+                    </div>
+                    <div class="facility-detail-item">
+                        <i class="fas fa-map-pin"></i>
+                        <span>${venue['分區'] || '未指定地區'}</span>
+                    </div>
+                </div>
+            `;
+
+            return facilityItem;
+        }
+
+        // Create urban event item
+        function createUrbanEventItem(event) {
+            const eventItem = document.createElement('div');
+            eventItem.className = 'event-item';
+            eventItem.dataset.eventId = event.EVENT_CODE;
+
+            // Format date
+            const startDate = event.ST_DATE ? formatDate(event.ST_DATE) : '未指定';
+            const endDate = event.ED_DATE ? formatDate(event.ED_DATE) : '未指定';
+
+            eventItem.innerHTML = `
+                <div class="event-name">${event.EVENT_TC}</div>
+                <div class="event-details">
+                    <div class="event-detail-item">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>${startDate} - ${endDate}</span>
+                    </div>
+                    <div class="event-detail-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>${event.VENUE_TC || '未指定場地'} (${event.CITY_TC} - ${event.REGION_TC})</span>
+                    </div>
+                    <div class="event-detail-item">
+                        <i class="fas fa-link"></i>
+                        <a href="${event.REFERENCE_LINK}" target="_blank" onclick="event.stopPropagation();">活動詳情</a>
+                    </div>
+                </div>
+            `;
+
+            return eventItem;
+        }
+
+        // Format date from YYYYMMDD to YYYY-MM-DD
+        function formatDate(dateStr) {
+            if (!dateStr || dateStr.length !== 8) return dateStr;
+            return `${dateStr.substring(0, 4)}-${dateStr.substring(4, 6)}-${dateStr.substring(6, 8)}`;
+        }
+
+        // Setup item click events
+        function setupItemClickEvents() {
+            if (currentDataSource === 'sport') {
+                document.querySelectorAll('.facility-item').forEach(item => {
+                    item.addEventListener('click', function () {
+                        document.querySelectorAll('.facility-item').forEach(i => {
+                            i.classList.remove('active');
+                        });
+                        this.classList.add('active');
+
+                        const venueId = this.dataset.venueId;
+                        const venue = currentData.find(v => v['場地名稱'] === venueId);
+                        if (venue) {
+                            selectItem(venue);
+                        }
+                    });
+                });
+            } else {
+                document.querySelectorAll('.event-item').forEach(item => {
+                    item.addEventListener('click', function () {
+                        document.querySelectorAll('.event-item').forEach(i => {
+                            i.classList.remove('active');
+                        });
+                        this.classList.add('active');
+
+                        const eventId = this.dataset.eventId;
+                        const event = currentData.find(e => e.EVENT_CODE === eventId);
+                        if (event) {
+                            selectItem(event);
+                        }
+                    });
+                });
+            }
+        }
+
+        // Select and highlight an item
+        function selectItem(item) {
+            // 显示通知
+            const itemName = currentDataSource === 'sport' ? item['場地名稱'] : item.EVENT_TC;
+            
+            // 显示项目详情
+            showItemDetails(item);
+            
+            // 如果当前是康體通数据源，在地图上高亮显示
+            if (currentDataSource === 'sport' && item['緯度'] && item['經度']) {
+                highlightVenueOnMap(item);
+            }
+            
+            showNotification(`已選取: ${itemName}`);
+        }
+
+        // Show item details
+        function showItemDetails(item) {
+            let detailsHTML = '';
+            
+            if (currentDataSource === 'sport') {
+                detailsHTML = `
+                    <div style="padding: 20px; background-color: #f9f9f9; border-radius: 8px; margin-top: 15px;">
+                        <h3 style="color: #2c6c91; margin-bottom: 15px;">場地詳情</h3>
+                        <div style="display: grid; grid-template-columns: 1fr; gap: 15px;">
+                            <p><strong>場地名稱：</strong>${item['場地名稱']}</p>
+                            <p><strong>類別：</strong>${item['類別']}</p>
+                            <p><strong>分區：</strong>${item['分區']}</p>
+                            <p><strong>地址：</strong>${item['地址']}</p>
+                            <p><strong>電話：</strong>${item['電話'] || '未提供'}</p>
+                        </div>
+                        <div style="margin-top: 15px; text-align: center;">
+                            <button class="btn" onclick="zoomToVenue(${item['緯度']}, ${item['經度']})" style="width: auto; padding: 8px 15px;">
+                                <i class="fas fa-map-marker-alt"></i> 在地圖上查看
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const startDate = item.ST_DATE ? formatDate(item.ST_DATE) : '未指定';
+                const endDate = item.ED_DATE ? formatDate(item.ED_DATE) : '未指定';
+                
+                detailsHTML = `
+                    <div style="padding: 20px; background-color: #f9f9f9; border-radius: 8px; margin-top: 15px;">
+                        <h3 style="color: #9b59b6; margin-bottom: 15px;">活動詳情</h3>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                            <div>
+                                <p><strong>活動名稱：</strong>${item.EVENT_TC}</p>
+                                <p><strong>英文名稱：</strong>${item.EVENT_EG}</p>
+                                <p><strong>活動期間：</strong>${startDate} - ${endDate}</p>
+                                <p><strong>類別：</strong>${item.MAIN_CAT_TC} / ${item.SUB_CAT_TC}</p>
+                            </div>
+                            <div>
+                                <p><strong>場地：</strong>${item.VENUE_TC || '未指定'}</p>
+                                <p><strong>地點：</strong>${item.CITY_TC} - ${item.REGION_TC}</p>
+                                <p><strong>活動編號：</strong>${item.EVENT_CODE}</p>
+                                <p><strong>連結：</strong><a href="${item.REFERENCE_LINK}" target="_blank">查看詳情</a></p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // 创建或更新详情显示
+            let detailsContainer = document.getElementById('itemDetails');
+            if (!detailsContainer) {
+                detailsContainer = document.createElement('div');
+                detailsContainer.id = 'itemDetails';
+                detailsContainer.style.cssText = 'margin-top: 20px; border-top: 2px solid #2c6c91; padding-top: 15px;';
+                const dataList = document.getElementById('dataList');
+                dataList.parentNode.insertBefore(detailsContainer, dataList.nextSibling);
+            }
+            
+            detailsContainer.innerHTML = detailsHTML;
+            
+            // 滚动到详情区域
+            detailsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Filter data based on search input
+        function filterData(searchTerm) {
+            const searchLower = searchTerm.toLowerCase().trim();
+
+            if (!searchLower) {
+                // Show all items
+                const items = currentDataSource === 'sport' ? '.facility-item' : '.event-item';
+                document.querySelectorAll(items).forEach(item => {
+                    item.style.display = 'block';
+                });
+
+                document.querySelectorAll('.category-accordion, .district-accordion, .event-accordion, .location-accordion').forEach(element => {
+                    element.style.display = 'block';
+                });
+
+                // Update visible count
+                document.getElementById('totalItems').textContent = currentData.length;
+                return;
+            }
+
+            let visibleCount = 0;
+
+            // Filter items based on data source
+            const itemSelector = currentDataSource === 'sport' ? '.facility-item' : '.event-item';
+            const nameSelector = currentDataSource === 'sport' ? '.facility-name' : '.event-name';
+            const detailsSelector = currentDataSource === 'sport' ? '.facility-details' : '.event-details';
+
+            document.querySelectorAll(itemSelector).forEach(item => {
+                const itemName = item.querySelector(nameSelector).textContent.toLowerCase();
+                const details = item.querySelector(detailsSelector).textContent.toLowerCase();
+
+                if (itemName.includes(searchLower) || details.includes(searchLower)) {
+                    item.style.display = 'block';
+                    visibleCount++;
+
+                    // Ensure parent accordions are visible and expanded
+                    if (currentDataSource === 'sport') {
+                        ensureSportAccordionsVisible(item);
+                    } else {
+                        ensureUrbanAccordionsVisible(item);
+                    }
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+
+            // Update visible count
+            document.getElementById('totalItems').textContent = visibleCount;
+        }
+
+        // Ensure sport accordions are visible
+        function ensureSportAccordionsVisible(item) {
+            const districtAccordion = item.closest('.district-accordion');
+            if (districtAccordion) {
+                districtAccordion.style.display = 'block';
+
+                const districtHeader = districtAccordion.querySelector('.district-header');
+                const districtContent = districtAccordion.querySelector('.district-content');
+
+                if (!districtHeader.classList.contains('active')) {
+                    districtHeader.classList.add('active');
+                    districtContent.classList.add('active');
+                    districtHeader.querySelector('.fa-chevron-down').style.transform = 'rotate(180deg)';
+                }
+
+                const categoryAccordion = districtAccordion.closest('.category-accordion');
+                if (categoryAccordion) {
+                    categoryAccordion.style.display = 'block';
+
+                    const categoryHeader = categoryAccordion.querySelector('.category-header');
+                    const categoryContent = categoryAccordion.querySelector('.category-content');
+
+                    if (!categoryHeader.classList.contains('active')) {
+                        categoryHeader.classList.add('active');
+                        categoryContent.classList.add('active');
+                        categoryHeader.querySelector('.fa-chevron-down').style.transform = 'rotate(180deg)';
+                    }
+                }
+            }
+        }
+
+        // Ensure urban accordions are visible
+        function ensureUrbanAccordionsVisible(item) {
+            const locationAccordion = item.closest('.location-accordion');
+            if (locationAccordion) {
+                locationAccordion.style.display = 'block';
+
+                const locationHeader = locationAccordion.querySelector('.location-header');
+                const locationContent = locationAccordion.querySelector('.location-content');
+
+                if (!locationHeader.classList.contains('active')) {
+                    locationHeader.classList.add('active');
+                    locationContent.classList.add('active');
+                    locationHeader.querySelector('.fa-chevron-down').style.transform = 'rotate(180deg)';
+                }
+
+                const eventAccordion = locationAccordion.closest('.event-accordion');
+                if (eventAccordion) {
+                    eventAccordion.style.display = 'block';
+
+                    const eventHeader = eventAccordion.querySelector('.event-header');
+                    const eventContent = eventAccordion.querySelector('.event-content');
+
+                    if (!eventHeader.classList.contains('active')) {
+                        eventHeader.classList.add('active');
+                        eventContent.classList.add('active');
+                        eventHeader.querySelector('.fa-chevron-down').style.transform = 'rotate(180deg)';
+                    }
+
+                    const categoryAccordion = eventAccordion.closest('.category-accordion');
+                    if (categoryAccordion) {
+                        categoryAccordion.style.display = 'block';
+
+                        const categoryHeader = categoryAccordion.querySelector('.category-header');
+                        const categoryContent = categoryAccordion.querySelector('.category-content');
+
+                        if (!categoryHeader.classList.contains('active')) {
+                            categoryHeader.classList.add('active');
+                            categoryContent.classList.add('active');
+                            categoryHeader.querySelector('.fa-chevron-down').style.transform = 'rotate(180deg)';
+                        }
+                    }
+                }
+            }
+        }
+
+        // Show temporary notification
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background-color: #2c6c91;
+                color: white;
+                padding: 15px 20px;
+                border-radius: 5px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+                z-index: 10000;
+                font-weight: 500;
+                max-width: 300px;
+                animation: fadeInOut 3s ease-in-out;
+            `;
+
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes fadeInOut {
+                    0% { opacity: 0; transform: translateY(-10px); }
+                    10% { opacity: 1; transform: translateY(0); }
+                    90% { opacity: 1; transform: translateY(0); }
+                    100% { opacity: 0; transform: translateY(-10px); }
+                }
+            `;
+            document.head.appendChild(style);
+
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+                style.remove();
+            }, 3000);
+        }
+
+        // ========== 地图相关功能 ==========
+
+        // 添加康體通场地的地图标记
+        function addSportMarkersToMap() {
+            // 清除现有标记
+            clearMapMarkers();
+            
+            // 隐藏无数据消息
+            document.getElementById('mapNoData').style.display = 'none';
+            
+            // 过滤有坐标的场地
+            const venuesWithCoords = sportData.filter(venue => 
+                venue['緯度'] && venue['經度'] && 
+                !isNaN(parseFloat(venue['緯度'])) && !isNaN(parseFloat(venue['經度']))
+            );
+            
+            console.log(`找到 ${venuesWithCoords.length} 个有坐标的场地`);
+            
+            if (venuesWithCoords.length === 0) {
+                document.getElementById('mapNoData').style.display = 'block';
+                document.getElementById('mapNoData').innerHTML = `
+                    <h3><i class="fas fa-map-marked-alt"></i> 地圖區域</h3>
+                    <p>未找到有坐标信息的场地数据</p>
+                `;
+                return;
+            }
+            
+            // 更新图例
+            updateMapLegend(venuesWithCoords);
+            
+            // 为每个场地添加标记
+            venuesWithCoords.forEach(venue => {
+                const marker = createVenueMarker(venue);
+                markers.push(marker);
+                markerCluster.addLayer(marker);
+            });
+            
+            // 调整地图视野以显示所有标记
+            if (venuesWithCoords.length > 0) {
+                const bounds = L.latLngBounds(venuesWithCoords.map(v => [v['緯度'], v['經度']]));
+                map.fitBounds(bounds, { padding: [50, 50] });
+            }
+        }
+
+        // 创建场地标记
+        function createVenueMarker(venue) {
+            const lat = parseFloat(venue['緯度']);
+            const lng = parseFloat(venue['經度']);
+            
+            // 根据场地类型选择颜色
+            const category = venue['類別'] || '其他';
+            let color = '#9b59b6'; // 默认颜色
+            
+            if (category.includes('泳池') || category.includes('游泳')) {
+                color = '#4a90e2';
+            } else if (category.includes('球場') || category.includes('體育場')) {
+                color = '#5cb85c';
+            } else if (category.includes('體育館') || category.includes('運動場')) {
+                color = '#e74c3c';
+            } else if (category.includes('公園') || category.includes('花園')) {
+                color = '#f39c12';
+            }
+            
+            // 创建自定义图标
+            const icon = L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background-color: ${color}; width: 20px; height: 20px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+            
+            // 创建标记
+            const marker = L.marker([lat, lng], { icon: icon });
+            
+            // 添加弹出窗口
+            const popupContent = `
+                <div style="max-width: 250px;">
+                    <h4 style="margin: 0 0 8px 0; color: #2c3e50;">${venue['場地名稱']}</h4>
+                    <p style="margin: 5px 0; font-size: 0.9em;"><strong>類別:</strong> ${venue['類別']}</p>
+                    <p style="margin: 5px 0; font-size: 0.9em;"><strong>分區:</strong> ${venue['分區']}</p>
+                    <p style="margin: 5px 0; font-size: 0.9em;"><strong>地址:</strong> ${venue['地址']}</p>
+                    <p style="margin: 5px 0; font-size: 0.9em;"><strong>電話:</strong> ${venue['電話'] || '未提供'}</p>
+                    <button onclick="zoomToVenue(${lat}, ${lng})" style="margin-top: 8px; padding: 5px 10px; background-color: #2c6c91; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 0.9em;">
+                        聚焦此地點
+                    </button>
+                </div>
+            `;
+            
+            marker.bindPopup(popupContent);
+            
+            // 点击标记时高亮对应的列表项
+            marker.on('click', function() {
+                const venueId = venue['場地名稱'];
+                const facilityItems = document.querySelectorAll('.facility-item');
+                facilityItems.forEach(item => {
+                    item.classList.remove('active');
+                    if (item.dataset.venueId === venueId) {
+                        item.classList.add('active');
+                        item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        selectItem(venue);
+                    }
+                });
+            });
+            
+            return marker;
+        }
+
+        // 清除地图标记
+        function clearMapMarkers() {
+            // 移除所有标记
+            markers.forEach(marker => {
+                if (map.hasLayer(marker)) {
+                    map.removeLayer(marker);
+                }
+            });
+            
+            // 清除标记数组
+            markers = [];
+            
+            // 清除聚类组
+            markerCluster.clearLayers();
+            
+            // 清除热力图
+            removeHeatmap();
+            
+            // 清除当前选中的场地标记
+            if (currentVenueMarker && map.hasLayer(currentVenueMarker)) {
+                map.removeLayer(currentVenueMarker);
+                currentVenueMarker = null;
+            }
+        }
+
+        // 在地图上高亮显示选中的场地
+        function highlightVenueOnMap(venue) {
+            // 清除之前的高亮标记
+            if (currentVenueMarker && map.hasLayer(currentVenueMarker)) {
+                map.removeLayer(currentVenueMarker);
+            }
+            
+            if (venue['緯度'] && venue['經度']) {
+                const lat = parseFloat(venue['緯度']);
+                const lng = parseFloat(venue['經度']);
+                
+                // 创建高亮标记
+                const highlightIcon = L.divIcon({
+                    className: 'highlight-marker',
+                    html: `<div style="background-color: #ffcc00; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #ff9900; box-shadow: 0 0 10px rgba(255,204,0,0.8); animation: pulse 1.5s infinite;"></div>
+                           <style>
+                           @keyframes pulse {
+                               0% { transform: scale(0.9); opacity: 0.8; }
+                               50% { transform: scale(1.1); opacity: 1; }
+                               100% { transform: scale(0.9); opacity: 0.8; }
+                           }
+                           </style>`,
+                    iconSize: [36, 36],
+                    iconAnchor: [18, 18]
+                });
+                
+                currentVenueMarker = L.marker([lat, lng], { icon: highlightIcon, zIndexOffset: 1000 });
+                currentVenueMarker.addTo(map);
+                
+                // 居中显示
+                map.setView([lat, lng], 15);
+                
+                // 打开弹出窗口
+                const popupContent = `
+                    <div style="max-width: 250px;">
+                        <h4 style="margin: 0 0 8px 0; color: #2c3e50;">${venue['場地名稱']}</h4>
+                        <p style="margin: 5px 0; font-size: 0.9em;"><strong>類別:</strong> ${venue['類別']}</p>
+                        <p style="margin: 5px 0; font-size: 0.9em;"><strong>分區:</strong> ${venue['分區']}</p>
+                        <p style="margin: 5px 0; font-size: 0.9em;"><strong>地址:</strong> ${venue['地址']}</p>
+                        <p style="margin: 5px 0; font-size: 0.9em;"><strong>電話:</strong> ${venue['電話'] || '未提供'}</p>
+                    </div>
+                `;
+                
+                currentVenueMarker.bindPopup(popupContent).openPopup();
+            }
+        }
+
+        // 缩放到指定场地
+        window.zoomToVenue = function(lat, lng) {
+            if (lat && lng) {
+                map.setView([lat, lng], 16);
+                
+                // 如果当前有选中的场地，确保高亮标记显示
+                if (selectedVenue) {
+                    highlightVenueOnMap(selectedVenue);
+                }
+            }
+        };
+
+        // 添加热力图
+        function addHeatmap() {
+            if (heatmapLayer && map.hasLayer(heatmapLayer)) {
+                map.removeLayer(heatmapLayer);
+            }
+            
+            const venuesWithCoords = sportData.filter(venue => 
+                venue['緯度'] && venue['經度'] && 
+                !isNaN(parseFloat(venue['緯度'])) && !isNaN(parseFloat(venue['經度']))
+            );
+            
+            if (venuesWithCoords.length === 0) return;
+            
+            const heatData = venuesWithCoords.map(venue => [
+                parseFloat(venue['緯度']),
+                parseFloat(venue['經度']),
+                1 // intensity
+            ]);
+            
+            heatmapLayer = L.heatLayer(heatData, {
+                radius: 25,
+                blur: 15,
+                maxZoom: 17,
+                gradient: {0.4: 'blue', 0.6: 'lime', 0.8: 'yellow', 1.0: 'red'}
+            });
+            
+            heatmapLayer.addTo(map);
+        }
+
+        // 移除热力图
+        function removeHeatmap() {
+            if (heatmapLayer && map.hasLayer(heatmapLayer)) {
+                map.removeLayer(heatmapLayer);
+                heatmapLayer = null;
+            }
+        }
+
+        // 更新地图图例
+        function updateMapLegend(venues) {
+            // 统计各类别数量
+            const categoryCounts = {};
+            venues.forEach(venue => {
+                const category = venue['類別'] || '其他';
+                categoryCounts[category] = (categoryCounts[category] || 0) + 1;
+            });
+            
+            // 更新图例HTML
+            const legendContainer = document.querySelector('.map-legend');
+            let legendHTML = '';
+            
+            // 添加主要类别
+            const mainCategories = {
+                '泳池': '#4a90e2',
+                '球場': '#5cb85c',
+                '體育館': '#e74c3c',
+                '公園': '#f39c12',
+                '其他': '#9b59b6'
+            };
+            
+            Object.entries(mainCategories).forEach(([name, color]) => {
+                // 计算该类别或相关类别的总数
+                let count = 0;
+                Object.entries(categoryCounts).forEach(([cat, catCount]) => {
+                    if (cat.includes(name) || (name === '其他' && 
+                        !cat.includes('泳池') && !cat.includes('球場') && 
+                        !cat.includes('體育館') && !cat.includes('公園'))) {
+                        count += catCount;
+                    }
+                });
+                
+                if (count > 0) {
+                    legendHTML += `
+                        <div class="map-legend-item">
+                            <div class="legend-color-box" style="background-color: ${color};"></div>
+                            <span>${name} (${count})</span>
+                        </div>
+                    `;
+                }
+            });
+            
+            if (legendHTML) {
+                legendContainer.innerHTML = legendHTML;
+            }
+        }
+    </script>
+</body>
+
+</html>
